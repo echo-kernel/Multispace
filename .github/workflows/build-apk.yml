@@ -106,6 +106,65 @@ jobs:
           s = s.replace(marker, method, 1)
           p.write_text(s)
           PY
+          # Add a finite launch result and timeout so a failed virtual process
+          # cannot leave the user on the "Opening..." screen forever.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("engine/app/src/main/java/io/virtualapp/home/LoadingActivity.java")
+          s = p.read_text()
+          s = s.replace(
+              "    private long start;\n",
+              "    private long start;\n    private boolean launchCompleted = false;\n",
+              1
+          )
+          callback_anchor = "        VirtualCore.get().setUiCallback(intent, mUiCallback);\n"
+          watchdog = """        VirtualCore.get().setUiCallback(intent, mUiCallback);
+                  loadingView.postDelayed(() -> {
+                      if (!launchCompleted && !isFinishing()) {
+                          launchCompleted = true;
+                          Toast.makeText(getApplicationContext(),
+                                  "MultiSpace could not start this cloned app. The virtual engine did not respond. Try restarting MultiSpace.",
+                                  Toast.LENGTH_LONG).show();
+                          finish();
+                      }
+                  }, 15000);
+          """
+          if callback_anchor not in s:
+              raise SystemExit("LoadingActivity callback anchor not found")
+          s = s.replace(callback_anchor, watchdog, 1)
+          old = """            VActivityManager.get().startActivity(intent, userId);
+          } catch (Throwable e) {"""
+          new = """            int result = VActivityManager.get().startActivity(intent, userId);
+                      if (result != 0) {
+                          launchCompleted = true;
+                          VLog.e(TAG, "Virtual launch rejected with result code: " + result);
+                          Toast.makeText(getApplicationContext(),
+                                  "MultiSpace launch failed (code " + result + ").",
+                                  Toast.LENGTH_LONG).show();
+                          finish();
+                      }
+          } catch (Throwable e) {"""
+          if old not in s:
+              raise SystemExit("LoadingActivity startActivity patch point not found")
+          s = s.replace(old, new, 1)
+          s = s.replace(
+              """        public void onAppOpened(String packageName, int userId) throws RemoteException {
+              finish();""",
+              """        public void onAppOpened(String packageName, int userId) throws RemoteException {
+              launchCompleted = true;
+              finish();""",
+              1
+          )
+          s = s.replace(
+              """        public void onOpenFailed(String packageName, int userId) throws RemoteException {
+              VUiKit.defer()""",
+              """        public void onOpenFailed(String packageName, int userId) throws RemoteException {
+              launchCompleted = true;
+              VUiKit.defer()""",
+              1
+          )
+          p.write_text(s)
+          PY
       - name: Build the single MultiSpace app with cloning runtime
         working-directory: engine
         run: |
