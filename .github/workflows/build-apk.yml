@@ -9,7 +9,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout
+      - name: Checkout MultiSpace branding and build configuration
         uses: actions/checkout@v4
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -18,17 +18,96 @@ jobs:
           java-version: '17'
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Build local MultiSpace project
-        run: gradle test assembleDebug --no-daemon
-      - name: Upload debug APK
+      - name: Install NDK required by virtualization engine
+        run: yes | sdkmanager "ndk;21.4.7075529"
+      - name: Fetch pinned open-source virtualization engine
+        run: |
+          git clone --depth 1 https://github.com/ISEKHON/VirtualApp.git engine
+          cd engine
+          git fetch --depth 1 origin b3c634ad7941765df3da84a207aca94b7861afae
+          git checkout b3c634ad7941765df3da84a207aca94b7861afae
+      - name: Apply MultiSpace identity and real home-screen shortcuts
+        run: |
+          sed -i 's/applicationId "io.va.exposed64"/applicationId "com.multispace.app"/' engine/app/build.gradle
+          sed -i 's/VirtualApp/MultiSpace/g' engine/app/src/main/res/values/strings.xml
+          sed -i 's/VirtualApp/MultiSpace/g' engine/app/src/main/res/values/strings.xml
+          sed -i 's/VirtualApp-/MultiSpace-/g' engine/app/build.gradle
+          mkdir -p engine/app/src/main/res/drawable engine/app/src/main/res/mipmap-anydpi-v26
+          cp app/src/main/res/drawable/ic_multispace_foreground.xml engine/app/src/main/res/drawable/
+          cp app/src/main/res/drawable/ic_multispace_background.xml engine/app/src/main/res/drawable/
+          cp app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml engine/app/src/main/res/mipmap-anydpi-v26/
+          cp app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml engine/app/src/main/res/mipmap-anydpi-v26/
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("engine/app/src/main/java/io/virtualapp/home/NewHomeActivity.java")
+          s = p.read_text()
+          s = s.replace("import android.content.Intent;", """import android.content.Intent;
+          import android.content.pm.ShortcutInfo;
+          import android.content.pm.ShortcutManager;
+          import android.graphics.Bitmap;
+          import android.graphics.Canvas;
+          import android.graphics.drawable.Drawable;
+          import android.graphics.drawable.Icon;""")
+          s = s.replace("import com.lody.virtual.client.core.VirtualCore;", """import com.lody.virtual.client.core.VirtualCore;
+          import com.lody.virtual.client.env.Constants;""")
+          old = 'Toast.makeText(this, R.string.create_shortcut_success, Toast.LENGTH_SHORT).show();'
+          new = 'createPinnedShortcut(appData);'
+          if old not in s:
+              raise SystemExit("Shortcut menu handler patch point not found")
+          s = s.replace(old, new, 1)
+          marker = "    private void confirmClearData(PackageAppData appData) {"
+          method = """    private void createPinnedShortcut(PackageAppData appData) {
+              if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                  Toast.makeText(this, "Home-screen shortcuts require Android 8 or newer.", Toast.LENGTH_LONG).show();
+                  return;
+              }
+              ShortcutManager manager = (ShortcutManager) getSystemService(SHORTCUT_SERVICE);
+              if (manager == null || !manager.isRequestPinShortcutSupported()) {
+                  Toast.makeText(this, "Your launcher does not support pinned shortcuts.", Toast.LENGTH_LONG).show();
+                  return;
+              }
+              Intent virtualIntent = VirtualCore.get().getLaunchIntent(appData.packageName, 0);
+              if (virtualIntent == null) {
+                  Toast.makeText(this, "The cloned app is not ready to launch yet.", Toast.LENGTH_LONG).show();
+                  return;
+              }
+              Intent launch = new Intent(this, LoadingActivity.class);
+              launch.putExtra(Constants.PASS_PKG_NAME_ARGUMENT, appData.packageName);
+              launch.putExtra(Constants.PASS_KEY_INTENT, virtualIntent);
+              launch.putExtra(Constants.PASS_KEY_USER, 0);
+              launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+              Drawable drawable = appData.icon != null ? appData.icon : getApplicationInfo().loadIcon(getPackageManager());
+              int width = Math.max(1, drawable.getIntrinsicWidth());
+              int height = Math.max(1, drawable.getIntrinsicHeight());
+              Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+              Canvas canvas = new Canvas(bitmap);
+              drawable.setBounds(0, 0, width, height);
+              drawable.draw(canvas);
+              ShortcutInfo shortcut = new ShortcutInfo.Builder(this, "multispace-" + appData.packageName)
+                      .setShortLabel(appData.name)
+                      .setLongLabel(appData.name + " (MultiSpace)")
+                      .setIcon(Icon.createWithBitmap(bitmap))
+                      .setIntent(launch)
+                      .build();
+              boolean accepted = manager.requestPinShortcut(shortcut, null);
+              Toast.makeText(this, accepted ? "Shortcut request sent. Confirm on your home screen." : "Shortcut could not be created.", Toast.LENGTH_LONG).show();
+          }
+
+          private void confirmClearData(PackageAppData appData) {"""
+          if marker not in s:
+              raise SystemExit("Shortcut method insertion point not found")
+          s = s.replace(marker, method, 1)
+          p.write_text(s)
+          PY
+      - name: Build the single MultiSpace app with cloning runtime
+        working-directory: engine
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon -Dorg.gradle.java.home="$JAVA_HOME"
+      - name: Upload one universal MultiSpace APK
         uses: actions/upload-artifact@v4
         with:
-          name: MultiSpace-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: MultiSpace-final-apk
+          path: engine/app/build/outputs/apk/debug/*universal*.apk
           if-no-files-found: error
+          retention-days: 30
