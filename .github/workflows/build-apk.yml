@@ -132,21 +132,8 @@ jobs:
           if callback_anchor not in s:
               raise SystemExit("LoadingActivity callback anchor not found")
           s = s.replace(callback_anchor, watchdog, 1)
-          old = """            VActivityManager.get().startActivity(intent, userId);
-          } catch (Throwable e) {"""
-          new = """            int result = VActivityManager.get().startActivity(intent, userId);
-                      if (result != 0) {
-                          launchCompleted = true;
-                          VLog.e(TAG, "Virtual launch rejected with result code: " + result);
-                          Toast.makeText(getApplicationContext(),
-                                  "MultiSpace launch failed (code " + result + ").",
-                                  Toast.LENGTH_LONG).show();
-                          finish();
-                      }
-          } catch (Throwable e) {"""
-          if old not in s:
-              raise SystemExit("LoadingActivity startActivity patch point not found")
-          s = s.replace(old, new, 1)
+          # This upstream method returns void; retain its native try/catch.
+          # The watchdog and UI callbacks above handle launch completion/failure.
           s = s.replace(
               """        public void onAppOpened(String packageName, int userId) throws RemoteException {
               finish();""",
