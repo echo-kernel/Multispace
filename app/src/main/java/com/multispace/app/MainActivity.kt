@@ -44,7 +44,16 @@ class MainActivity : Activity() {
     }
 
     private fun appsPage() {
-        content.addView(label("MULTISPACE", 13f, accent, true))
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        brand.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_multispace_logo)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }, LinearLayout.LayoutParams(42.dp, 42.dp))
+        brand.addView(label("MULTISPACE", 14f, accent, true).apply { setPadding(10.dp, 0, 0, 0) })
+        content.addView(brand)
         content.addView(label("Your apps,\nseparate spaces.", 30f, Color.WHITE, true).apply { setPadding(0, 10.dp, 0, 8.dp) })
         content.addView(label("Choose an installed app to prepare it for a private second space.", 14f, muted))
         val input = EditText(this).apply {
