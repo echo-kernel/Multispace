@@ -1,15 +1,19 @@
-# MultiSpace — Android app spaces (Android 9+)
+# MultiSpace
 
-Native Kotlin Android app for setting up and managing a separate Android managed/work profile.
+An ad-free Android app-cloning project targeting Android 9+.
 
-## Build an APK
-1. Open the **Actions** tab.
-2. Select **Build MultiSpace APK**.
-3. Tap **Run workflow** (or wait for the automatic push build).
-4. Open the completed run and download the **MultiSpace-debug-apk** artifact.
-5. Extract the artifact ZIP to get `app-debug.apk`.
+## Product goal
+MultiSpace is intended to behave like Parallel Space: users choose an installed app, add it to an in-app space, and launch an isolated second instance from MultiSpace. The original app remains untouched. No advertising SDKs, ad network permissions, subscriptions, or paid feature gates are planned.
 
-## Important platform limitation
-MultiSpace uses Android's official managed-profile APIs. It does **not** duplicate APKs inside one Android user, virtualize arbitrary apps, bypass app security, or guarantee that every manufacturer permits work-profile provisioning. To use a second copy, install the desired app again from Play Store inside the work profile. Personal and work-profile app data remain separate.
+## Important engineering distinction
+A launcher shortcut, Android work profile, or repackaged APK is not the requested in-app virtualization experience. The required runtime must host the target app inside MultiSpace and isolate its app data while routing Android framework services correctly.
 
-Minimum Android: 9 (API 28). Application ID: `com.multispace.app`.
+## Current status
+The repository previously contained a managed/work-profile demo. That implementation is not the product and is being replaced. The OpenClone APK-repackaging experiment has been removed from the build workflow because it does not provide Parallel Space-style in-app instances.
+
+The virtualization runtime is not yet complete. Do not treat a successful APK build as proof that app cloning works. The runtime must pass real-device tests for app installation into the container, launch, data separation, activity/service/provider handling, and clean removal before the feature is marked complete.
+
+## Build
+GitHub Actions builds the current local Android project. Open **Actions → Build MultiSpace → Run workflow**, then download the `MultiSpace-debug-apk` artifact after a successful run.
+
+Minimum target: Android 9 (API 28). Current application ID: `com.multispace.app`.
