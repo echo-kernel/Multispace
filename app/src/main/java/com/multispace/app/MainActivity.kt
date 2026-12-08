@@ -113,9 +113,8 @@ class MainActivity : Activity() {
 
     private fun showSettings() {
         showShell("SETTINGS", "Manage your MultiSpace setup")
-        body.addView(button("OPEN ANDROID WORK PROFILE SETTINGS") {
-            try { startActivity(Intent(Settings.ACTION_MANAGED_PROFILE_SETTINGS)) }
-            catch (_: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+        body.addView(button("OPEN ANDROID SETTINGS") {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
         })
         body.addView(button("APP NOTIFICATION SETTINGS") {
             startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
