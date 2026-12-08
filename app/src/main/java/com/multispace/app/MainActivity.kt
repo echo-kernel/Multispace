@@ -44,7 +44,6 @@ class MainActivity : Activity() {
             setPadding(22.dp(), 28.dp(), 22.dp(), 24.dp())
         }
         scroll.addView(body)
-        root.addView(scroll, ViewGroup.LayoutParams(-1, 0).also { it.height = 0 })
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         val nav = LinearLayout(this).apply {
             setBackgroundColor(card)
