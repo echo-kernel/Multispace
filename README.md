@@ -1,29 +1,25 @@
 # MultiSpace
 
-A free, ad-free Android app project targeting Android 9+.
+MultiSpace is a free, ad-free Android app project. The canonical build produces **one branded APK containing the virtualization engine** (not a separate empty UI shell).
 
-## Main app shell
+## What the app is intended to do
 
-The main project currently contains:
-- Dark MultiSpace interface.
-- Installed-app discovery and search.
-- Apps and My Space sections.
-- No advertising SDK, account sign-in, or subscription code.
+- Browse apps already installed on the phone.
+- Add selected apps into an isolated MultiSpace container with separate app data.
+- Open cloned apps from the MultiSpace home grid.
+- Long-press a cloned app and choose **Create shortcut** to request a separate home-screen icon using that app's icon. Android/your launcher may ask you to confirm the pin.
+- No root, work profile, ads, subscription, or account sign-in.
 
-The main app shell is not yet wired to a virtualization runtime; its ADD action does not create a clone.
+## Build
 
-## Experimental virtualization build
+GitHub Actions → **Build MultiSpace** → artifact **MultiSpace-final-apk**.
 
-The workflow **Build MultiSpace Virtualized APK** fetches a pinned Apache-2.0-licensed VirtualApp fork and builds its actual virtualization host under the MultiSpace application ID and label.
+The build fetches the pinned Apache-2.0 VirtualApp engine, applies the MultiSpace package name and logo, patches the shortcut action to create a real Android pinned shortcut, and builds a universal APK.
 
-- Source: https://github.com/ISEKHON/VirtualApp
+- Upstream engine: https://github.com/ISEKHON/VirtualApp
 - Pinned revision: `b3c634ad7941765df3da84a207aca94b7861afae`
-- Build workflow: `.github/workflows/build-virtualized-apk.yml`
-- Run it from GitHub Actions → Build MultiSpace Virtualized APK → Run workflow.
-- Artifact: `MultiSpace-virtualized-apks`
+- License: Apache-2.0 (upstream license applies to the engine)
 
-This is an experimental engine-based build, not yet a merge of the engine into the main Kotlin app. The upstream project explicitly warns that it is unstable. Compilation and artifact creation do not prove that every cloned app works. The engine needs real-device testing, especially on Android 10 and with apps that use Google Play Services, Play Integrity, DRM, or anti-cheat.
+## Compatibility and honest status
 
-## Project goal
-
-Deliver a genuine Parallel Space-style app that runs selected installed apps inside MultiSpace with isolated data and separate login sessions, without installing a second package on the Android launcher. No ads or subscription features are intended.
+The build targets Android 9+ and includes native virtualization components. The upstream engine is experimental and may not run every app. Compatibility can vary for apps using Google Play Services, Play Integrity, DRM, anti-cheat, or strict device attestation. A successful APK build is not the same as a successful real-phone clone test. Android 10 device testing is still required before calling this production-ready.
