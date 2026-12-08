@@ -3,6 +3,13 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+    paths:
+      - '.github/workflows/build-apk.yml'
+      - 'README.md'
+      - 'app/src/main/res/drawable/ic_multispace_foreground.xml'
+      - 'app/src/main/res/drawable/ic_multispace_background.xml'
+      - 'app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml'
+      - 'app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml'
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,10 +37,10 @@ jobs:
         run: |
           sed -i 's/applicationId "io.va.exposed64"/applicationId "com.multispace.app"/' engine/app/build.gradle
           sed -i 's/VirtualApp/MultiSpace/g' engine/app/src/main/res/values/strings.xml
-          sed -i 's/VirtualApp/MultiSpace/g' engine/app/src/main/res/values/strings.xml
           sed -i 's/VirtualApp-/MultiSpace-/g' engine/app/build.gradle
           mkdir -p engine/app/src/main/res/drawable engine/app/src/main/res/mipmap-anydpi-v26
           cp app/src/main/res/drawable/ic_multispace_foreground.xml engine/app/src/main/res/drawable/
+          cp app/src/main/res/drawable/ic_multispace_foreground.xml engine/app/src/main/res/drawable/ic_launcher_foreground.xml
           cp app/src/main/res/drawable/ic_multispace_background.xml engine/app/src/main/res/drawable/
           cp app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml engine/app/src/main/res/mipmap-anydpi-v26/
           cp app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml engine/app/src/main/res/mipmap-anydpi-v26/
