@@ -1,19 +1,25 @@
 # MultiSpace
 
-An ad-free Android app-cloning project targeting Android 9+.
+A free, ad-free Android app project targeting Android 9+.
 
-## Product goal
-MultiSpace is intended to behave like Parallel Space: users choose an installed app, add it to an in-app space, and launch an isolated second instance from MultiSpace. The original app remains untouched. No advertising SDKs, ad network permissions, subscriptions, or paid feature gates are planned.
+## Current build status
 
-## Important engineering distinction
-A launcher shortcut, Android work profile, or repackaged APK is not the requested in-app virtualization experience. The required runtime must host the target app inside MultiSpace and isolate its app data while routing Android framework services correctly.
+The old managed/work-profile demonstration has been removed from the app entry point. The current development build contains:
+- A dark MultiSpace interface.
+- Installed-app discovery and search (Android package visibility permission).
+- Apps and My Space sections.
+- No advertising SDK, account sign-in, or subscription code.
 
-## Current status
-The repository previously contained a managed/work-profile demo. That implementation is not the product and is being replaced. The OpenClone APK-repackaging experiment has been removed from the build workflow because it does not provide Parallel Space-style in-app instances.
+## Important: virtualization is not complete
 
-The virtualization runtime is not yet complete. Do not treat a successful APK build as proof that app cloning works. The runtime must pass real-device tests for app installation into the container, launch, data separation, activity/service/provider handling, and clean removal before the feature is marked complete.
+This commit is **not yet a Parallel Space replacement**. The installed-app browser is real, but the virtualization runtime is not integrated. Tapping ADD will explicitly tell you that no clone was created. My Space does not claim to run a second app instance.
+
+A genuine clone requires a compatible container engine that handles virtual package management, activity/service/provider routing, class loading, native libraries, and per-instance storage. Apps that depend on Play Integrity, DRM, Google Play Services, or anti-cheat may remain incompatible.
 
 ## Build
-GitHub Actions builds the current local Android project. Open **Actions → Build MultiSpace → Run workflow**, then download the `MultiSpace-debug-apk` artifact after a successful run.
 
-Minimum target: Android 9 (API 28). Current application ID: `com.multispace.app`.
+GitHub Actions builds the Android debug APK for Android 9+ (minSdk 28). A successful APK build validates compilation only; it does not prove app virtualization works.
+
+## Project goal
+
+Build an ad-free Parallel Space-style app that runs a selected installed app inside MultiSpace with isolated data and a separate login, without installing a second package on the Android launcher.
